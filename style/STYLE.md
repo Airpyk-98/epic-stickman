@@ -96,12 +96,11 @@ Transitions: crisp hard cuts on narrative/audio beats and match-framing across t
 
 ## 10. Engine
 
-Technique base: `$LIB/styles/stick-explainer/` (world camera & 2-bone IK concepts), plus `$LIB/styles/scifi-toon/` (parametric facial rigs) and `$LIB/styles/cel-anime-80s/` (directional rim light & emissive light layers).
-
-Project engine files (wired after demo build):
-- `engine/rig.js` — rim-lit stickman skeleton, flat-shaded wardrobe system, parametric white face rig, 5-fingered POV hand drawer, and floating status badge renderer.
-- `engine/sets.js` — reusable multi-plane 2D architectural sets (café, rainy night street, dark-navy cutaway canvas) with offscreen Gaussian DoF blur, practical lamp/candle halos, volumetric streetlight cones, steam, and rain.
-- `engine/hud.js` — responsive 16:9 / 9:16 camera projection, corner timestamps, thought pills, kinetic cutaway typography, and captions.
+- `engine/rig.js` — rim-lit stickman skeleton, flat-shaded wardrobe presets, parametric white face rig, 5-fingered POV hand drawer, and floating status badge renderer.
+- `engine/sets.js` & `demo/engine/giza_sets.js` — reusable multi-plane 2D architectural sets with offscreen Gaussian DoF plate caching (`drawCachedBg`), practical lamp/candle halos, volumetric night cones, steam, rain, and dark-navy cutaways.
+- `engine/hud.js` — responsive 16:9 / 9:16 layout metrics, corner timestamps, thought pills, and 2-line balanced auto-wrapping captions.
+- `demo/engine/film.js` + `demo/render_fast.mjs` — shared deterministic `renderFrame(ctx, W, H, t)` module rendered identically in browser preview (`index.html`) or natively via `@napi-rs/canvas` Skia pipe (~45 fps on 2 CPU cores for long-form builds).
+- Technique base: `$LIB/styles/stick-explainer/`, borrowing facial rigs from `$LIB/styles/scifi-toon/` and directional rim/lighting architecture from `$LIB/styles/cel-anime-80s/`.
 
 ## 11. Variation space
 

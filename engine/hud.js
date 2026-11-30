@@ -75,31 +75,67 @@ export function drawThoughtPills(ctx, x, y, items, s = 1, align = 'left') {
 }
 
 /**
- * Crisp bottom-center caption (dark pill style, safe-zone aware in 16:9 and 9:16)
+ * Crisp bottom-center caption (dark pill style, safe-zone aware in 16:9 and 9:16, auto-wraps to 2 lines cleanly)
  */
 export function drawCaption(ctx, W, H, text, alpha = 1) {
   if (!text || alpha <= 0.01) return;
   const { s, captionY, portrait } = layoutMetrics(W, H);
   ctx.save();
   ctx.globalAlpha = clamp(alpha, 0, 1);
-  const fs = Math.round((portrait ? 44 : 38) * s);
+  const fs = Math.round((portrait ? 42 : 35) * s);
   ctx.font = `700 ${fs}px Montserrat, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  const padX = 28 * s;
-  const tw = ctx.measureText(text).width;
-  const pw = Math.min(W * 0.88, tw + padX * 2);
-  const ph = fs + 24 * s;
+  const maxTextW = W * (portrait ? 0.84 : 0.78);
+  const words = text.split(' ');
+  const lines = [];
+  let cur = '';
+  for (const w of words) {
+    const test = cur ? `${cur} ${w}` : w;
+    if (ctx.measureText(test).width > maxTextW && cur) {
+      lines.push(cur);
+      cur = w;
+    } else {
+      cur = test;
+    }
+  }
+  if (cur) lines.push(cur);
 
-  ctx.fillStyle = 'rgba(15, 17, 22, 0.82)';
-  ctx.strokeStyle = 'rgba(243, 221, 168, 0.35)';
-  ctx.lineWidth = 1.5 * s;
-  roundRect(ctx, W * 0.5 - pw / 2, captionY - ph / 2, pw, ph, 14 * s);
+  // Balance 2-line wrap evenly if 2 lines
+  if (lines.length === 2 && words.length > 4) {
+    let bestSplit = 1, bestDiff = Infinity;
+    for (let i = 1; i < words.length; i++) {
+      const w1 = ctx.measureText(words.slice(0, i).join(' ')).width;
+      const w2 = ctx.measureText(words.slice(i).join(' ')).width;
+      if (w1 <= maxTextW && w2 <= maxTextW && Math.abs(w1 - w2) < bestDiff) {
+        bestDiff = Math.abs(w1 - w2);
+        bestSplit = i;
+      }
+    }
+    lines[0] = words.slice(0, bestSplit).join(' ');
+    lines[1] = words.slice(bestSplit).join(' ');
+  }
+
+  const lineH = fs * 1.28;
+  const padX = 32 * s;
+  const padY = 14 * s;
+  const maxLineW = Math.max(...lines.map(l => ctx.measureText(l).width));
+  const pw = Math.min(W * 0.90, maxLineW + padX * 2);
+  const ph = lines.length * lineH + padY * 2;
+  const cy = lines.length > 1 ? captionY - 12 * s : captionY;
+
+  ctx.fillStyle = 'rgba(15, 17, 22, 0.86)';
+  ctx.strokeStyle = 'rgba(243, 221, 168, 0.38)';
+  ctx.lineWidth = 1.6 * s;
+  roundRect(ctx, W * 0.5 - pw / 2, cy - ph / 2, pw, ph, 14 * s);
   ctx.fill();
   ctx.stroke();
 
   ctx.fillStyle = '#FFFFFF';
-  ctx.fillText(text, W * 0.5, captionY + 1 * s);
+  lines.forEach((ln, idx) => {
+    const ly = cy + (idx - (lines.length - 1) / 2) * lineH + 1 * s;
+    ctx.fillText(ln, W * 0.5, ly);
+  });
   ctx.restore();
 }

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The 30-Meter Secret Inside Giza — Epic Stickman</title>
+<style>
+  @font-face { font-family: 'Barlow Condensed'; src: url('./fonts/BarlowCondensed-Bold.ttf') format('truetype'); font-weight: 700; font-style: normal; }
+  @font-face { font-family: 'Barlow Condensed'; src: url('./fonts/BarlowCondensed-ExtraBold.ttf') format('truetype'); font-weight: 800; font-style: normal; }
+  @font-face { font-family: 'Montserrat'; src: url('./fonts/Montserrat-Variable.ttf') format('truetype'); font-weight: 100 900; font-style: normal; }
+  html, body { margin: 0; padding: 0; overflow: hidden; background: #0D0E12; width: 100%; height: 100%; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script type="module">
+import { DUR, SECTIONS, SILENCES, buildEvents, buildSubtitles, getTextsAt, renderFrame } from './engine/film.js';
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+window.DUR = DUR;
+window.EV = buildEvents();
+window.META = { dur: DUR, sections: SECTIONS, silences: SILENCES, subtitles: buildSubtitles() };
+window.TEXTS = getTextsAt;
+window.READY = false;
+
+window.render = function render(t) {
+  const W = window.innerWidth || 1920;
+  const H = window.innerHeight || 1080;
+  if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+  renderFrame(ctx, W, H, t);
+};
+
+document.fonts.ready.then(() => {
+  window.READY = true;
+  window.render(0.5);
+});
+</script>
+</body>
+</html>
