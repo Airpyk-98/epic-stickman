@@ -13,7 +13,8 @@ node core/render/events.mjs "$HERE"
 node --input-type=module -e "import { buildSubtitles } from '$HERE/timeline.js'; import fs from 'fs'; fs.writeFileSync('$HERE/out/cues.json', JSON.stringify(buildSubtitles(), null, 2));"
 "$LIB/.venv/bin/python" core/render/srt.py "$HERE/out/cues.json" "$HERE/subtitles_en.srt"
 
-# 2. Mix original 8:30 stereo score + synchronized foley
+# 2. Synthesize English voice-over (Kokoro TTS) and mix with subtle tactile foley (no background music)
+"$LIB/.venv/bin/python" core/tts/tts.py "$HERE/voice/lines.json" "$HERE/voice/wavs"
 "$LIB/.venv/bin/python" "$HERE/mix.py"
 
 # 3. Render full 1920x1080 video (24 fps, fast deterministic RGBA pipe)

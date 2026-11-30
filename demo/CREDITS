@@ -4,8 +4,9 @@
 - **Barlow Condensed** (Bold, ExtraBold) — Jeremy Tribby, via Google Fonts (`github.com/google/fonts/tree/main/ofl/barlowcondensed`), OFL-1.1.
 - **Montserrat** (Variable) — Julieta Ulanovsky et al., via Google Fonts (`github.com/google/fonts/tree/main/ofl/montserrat`), OFL-1.1.
 
-## Framework & Libraries
+## Framework, Voice & Libraries
 - **Lemo-Opuscar** (`github.com/lemomo-ai/lemo-opuscar`) — core render pipeline and `core/lib.js` / `core/audio/sfx.py`, MIT License.
+- **Kokoro-82M / kokoro-onnx** (`github.com/thewh1teagle/kokoro-onnx`) — offline English neural TTS narration (`am_michael`), Apache-2.0 License.
 - **Epic Stickman** (`github.com/Airpyk-98/epic-stickman`) — custom 2D stick-figure style and Canvas 2D rig/HUD engine.
 
 ## Factual Research
