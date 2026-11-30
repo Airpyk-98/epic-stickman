@@ -1,0 +1,8 @@
+# Credits & Licences
+
+## Fonts (SIL Open Font License 1.1)
+- **Barlow Condensed** (Bold, ExtraBold) — Jeremy Tribby, via Google Fonts (`github.com/google/fonts/tree/main/ofl/barlowcondensed`), OFL-1.1.
+- **Montserrat** (Variable) — Julieta Ulanovsky et al., via Google Fonts (`github.com/google/fonts/tree/main/ofl/montserrat`), OFL-1.1.
+
+## Framework & Libraries
+- **Lemo-Opuscar** (`github.com/lemomo-ai/lemo-opuscar`) — core rendering pipeline and `core/lib.js` helpers, MIT License.

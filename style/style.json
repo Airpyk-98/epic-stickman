@@ -1,0 +1,14 @@
+{
+  "slug": "epic-stickman",
+  "en": "Epic Stickman",
+  "cn": "史诗火柴人",
+  "based_on": "stick-explainer",
+  "borrows": [
+    "scifi-toon",
+    "cel-anime-80s"
+  ],
+  "library_version": "439b98a",
+  "created": "2026-11-30",
+  "line": "Cinematic 2D flat-vector stick-figure storytelling with warm directional rim light, shallow depth-of-field sets, diegetic head badges, and dark-navy concept cutaways.",
+  "line_cn": "电影感 2D 扁平矢量火柴人叙事：暖色方向轮廓光、浅景深场景、头顶状态徽章与深海军蓝概念切镜。"
+}

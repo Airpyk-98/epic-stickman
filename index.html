@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Epic Stickman — Style Frame & Demo</title>
+<style>
+  @font-face { font-family: 'Barlow Condensed'; src: url('./fonts/BarlowCondensed-Bold.ttf') format('truetype'); font-weight: 700; font-style: normal; }
+  @font-face { font-family: 'Barlow Condensed'; src: url('./fonts/BarlowCondensed-ExtraBold.ttf') format('truetype'); font-weight: 800; font-style: normal; }
+  @font-face { font-family: 'Montserrat'; src: url('./fonts/Montserrat-Variable.ttf') format('truetype'); font-weight: 100 900; font-style: normal; }
+  html, body { margin: 0; padding: 0; overflow: hidden; background: #0D0E12; width: 100%; height: 100%; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script type="module">
+import { clamp, lerp, seg, eo, eio, back } from '/core/lib.js';
+import { drawCharacter, drawPovPhoneHand, PAL } from './engine/rig.js';
+import {
+  drawBlurredBg,
+  paintCafeBackground,
+  drawCafeTableForeground,
+  paintStreetBackground,
+  drawRain,
+  drawCutawayScene,
+} from './engine/sets.js';
+import { layoutMetrics, drawTimestamp, drawThoughtPills, drawCaption } from './engine/hud.js';
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const params = new URLSearchParams(location.search);
+const forcedScene = params.get('scene'); // 'styleframe' | 'closeup' | 'street' | 'phone' | 'cutaway'
+
+const HERO_OUTFIT = { type: 'hoodie', color: '#2672C2', shade: '#184D88', stroke: '#0E2948', accent: '#FFFFFF' };
+const FRIEND_OUTFIT = { type: 'sweater', color: '#DC7D2B', shade: '#A3581A', stroke: '#522A0A', accent: '#FFFFFF' };
+const STRANGER_OUTFIT = { type: 'coat', color: '#8A7E6B', shade: '#665C4D', stroke: '#363128', accent: '#FFFFFF' };
+
+window.DUR = 22.0;
+window.EV = [];
+window.READY = false;
+
+function ensureSize() {
+  const W = window.innerWidth || 1920;
+  const H = window.innerHeight || 1080;
+  if (canvas.width !== W || canvas.height !== H) {
+    canvas.width = W;
+    canvas.height = H;
+  }
+  return { W, H };
+}
+
+/**
+ * Scene A: Evening Corner Café Medium Two-Shot (Signature Style Frame!)
+ */
+function renderCafeTwoShot(W, H, t, opts = {}) {
+  const { portrait, s } = layoutMetrics(W, H);
+  const blur = opts.blur ?? (portrait ? 7.5 : 5.5);
+
+  // 1. Softly blurred architectural background
+  drawBlurredBg(ctx, W, H, blur, (c, w, h) => paintCafeBackground(c, w, h, t));
+
+  // Subtle warm atmospheric vignette
+  const vig = ctx.createRadialGradient(W * 0.5, H * 0.45, Math.min(W, H) * 0.28, W * 0.5, H * 0.5, Math.max(W, H) * 0.78);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, 'rgba(10,8,6,0.34)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, W, H);
+
+  // Table & chair geometry responsive to 16:9 vs 9:16
+  const seatY = portrait ? H * 0.72 : H * 0.94;
+  const charH = portrait ? 540 * s : 570 * s;
+  const spread = portrait ? 275 * s : 395 * s;
+  const cx = W * 0.5;
+  const tableTopY = seatY - charH * 0.41;
+
+  // Wooden chair backs & seats behind characters
+  ctx.fillStyle = '#4A3628';
+  const chairW = 22 * s;
+  const chairH = 260 * s;
+  const seatH = seatY - charH * 0.28;
+  ctx.fillRect(cx - spread - 66 * s, seatY - chairH - 40 * s, chairW, chairH + 100 * s);
+  ctx.fillRect(cx - spread - 66 * s, seatH, 108 * s, 18 * s);
+  ctx.fillRect(cx - spread + 24 * s, seatH + 14 * s, 14 * s, 160 * s);
+  ctx.fillRect(cx + spread + 44 * s, seatY - chairH - 40 * s, chairW, chairH + 100 * s);
+  ctx.fillRect(cx + spread - 42 * s, seatH, 108 * s, 18 * s);
+  ctx.fillRect(cx + spread - 38 * s, seatH + 14 * s, 14 * s, 160 * s);
+
+  // 2. Left Lead (Protagonist in blue hoodie — low patience badge 11%)
+  const leftAnchor = drawCharacter(ctx, {
+    x: cx - spread,
+    y: seatY,
+    h: charH,
+    facing: 1,
+    lightDir: -1,
+    rimColor: PAL.rimWarm,
+    rimPx: 6.5,
+    pose: 'sit',
+    armPose: 'table',
+    lean: 0.14,
+    headTilt: 0.08,
+    breathe: t * 2.1,
+    outfit: HERO_OUTFIT,
+    face: { expr: opts.leftExpr ?? 'tired', blink: 0, lookY: 0.1 },
+    badge: {
+      text: opts.leftPctText ?? '11%',
+      color: '#FF7B6B',
+      bg: '#14161A',
+      borderColor: 'rgba(255, 123, 107, 0.78)',
+      scale: opts.badgeScale ?? 1,
+      alert: opts.leftAlert ?? 0.55,
+      icon: 'battery',
+      pct: opts.leftPct ?? 0.11,
+    },
+  });
+
+  // 3. Right Lead (Friend in amber sweater + yellow hair clip — high patience 88%)
+  drawCharacter(ctx, {
+    x: cx + spread,
+    y: seatY,
+    h: charH,
+    facing: -1,
+    lightDir: -1,
+    rimColor: PAL.rimWarm,
+    rimPx: 6.5,
+    pose: 'sit',
+    armPose: 'table',
+    lean: 0.04,
+    headTilt: -0.04,
+    breathe: t * 2.1 + 1.4,
+    outfit: FRIEND_OUTFIT,
+    hair: 'clip',
+    hairAccent: '#F5C451',
+    face: { expr: opts.rightExpr ?? 'happy', blink: 0 },
+    badge: {
+      text: opts.rightPctText ?? '88%',
+      color: '#8CE8BE',
+      bg: '#14161A',
+      borderColor: 'rgba(140, 232, 190, 0.72)',
+      scale: opts.badgeScale ?? 1,
+      alert: 0,
+      icon: 'battery',
+      pct: opts.rightPct ?? 0.88,
+    },
+  });
+
+  // 4. Foreground crisp café table + steaming coffee mugs + flickering candle
+  drawCafeTableForeground(ctx, {
+    cx,
+    topY: tableTopY,
+    tableW: portrait ? 390 : 510,
+    s,
+    t,
+    mugs: portrait ? [-82, 82] : [-115, 115],
+    candleX: 0,
+  });
+
+  // 5. Diegetic HUD: corner timestamp + subtle thought pill (clear of hero face!)
+  drawTimestamp(ctx, W, H, opts.timestamp ?? '8:15 P.M. · CORNER CAFÉ', 1);
+  if (opts.thought) {
+    drawThoughtPills(
+      ctx,
+      portrait ? W * 0.5 : leftAnchor.headX - 110 * s,
+      portrait ? H * 0.21 : leftAnchor.headY - 8 * s,
+      [{ text: opts.thought, progress: 1 }],
+      s,
+      portrait ? 'center' : 'right'
+    );
+  }
+}
+
+/**
+ * Scene B: Heavily Blurred Rack-Focus Close-Up (Native Move #2)
+ */
+function renderCafeCloseUp(W, H, t) {
+  const { portrait, s } = layoutMetrics(W, H);
+  drawBlurredBg(ctx, W, H, 15, (c, w, h) => paintCafeBackground(c, w, h, t));
+
+  const cx = portrait ? W * 0.50 : W * 0.44;
+  const charH = portrait ? 920 * s : 960 * s;
+  const baseY = portrait ? H * 1.02 : H * 1.32;
+
+  const anchor = drawCharacter(ctx, {
+    x: cx,
+    y: baseY,
+    h: charH,
+    facing: 1,
+    lightDir: -1,
+    rimColor: PAL.rimWarm,
+    rimPx: 8.5,
+    pose: 'sit',
+    armPose: 'rest',
+    lean: 0.06,
+    headTilt: 0.05,
+    breathe: t * 2.4,
+    outfit: HERO_OUTFIT,
+    face: { expr: 'shock', blink: 0 },
+    badge: {
+      text: '4%',
+      color: '#FF5C5C',
+      bg: '#14161A',
+      borderColor: 'rgba(255, 92, 92, 0.9)',
+      scale: 1,
+      alert: 0.95,
+      icon: 'battery',
+      pct: 0.04,
+    },
+  });
+
+  // Foreground crisp table edge + water glass + plate + flickering candle on right
+  if (!portrait) {
+    const ty = H * 0.74;
+    ctx.fillStyle = '#B8ADA0';
+    ctx.fillRect(W * 0.56, ty, W * 0.48, H * 0.30);
+    ctx.fillStyle = '#9C9286';
+    ctx.fillRect(W * 0.56, ty, W * 0.48, 8 * s);
+
+    // Small water glass
+    ctx.fillStyle = 'rgba(210, 224, 238, 0.42)';
+    ctx.beginPath();
+    ctx.moveTo(W * 0.62, ty + 18 * s);
+    ctx.lineTo(W * 0.65, ty + 18 * s);
+    ctx.lineTo(W * 0.645, ty + 78 * s);
+    ctx.lineTo(W * 0.625, ty + 78 * s);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.fillRect(W * 0.626, ty + 24 * s, 4 * s, 46 * s);
+
+    // Ceramic saucer/plate
+    ctx.fillStyle = '#DDD6CC';
+    ctx.beginPath();
+    ctx.ellipse(W * 0.73, ty + 74 * s, 68 * s, 16 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#B9C0C8';
+    ctx.beginPath();
+    ctx.ellipse(W * 0.73, ty + 74 * s, 46 * s, 10 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Tiny candle on foreground table
+    const x = W * 0.87, y = ty + 48 * s;
+    const cg = ctx.createRadialGradient(x, y - 62 * s, 3 * s, x, y - 62 * s, 120 * s);
+    cg.addColorStop(0, 'rgba(255, 214, 120, 0.55)');
+    cg.addColorStop(1, 'rgba(255, 184, 80, 0)');
+    ctx.fillStyle = cg;
+    ctx.fillRect(x - 130 * s, y - 190 * s, 260 * s, 260 * s);
+    ctx.fillStyle = '#A88E56';
+    ctx.fillRect(x - 24 * s, y - 6 * s, 48 * s, 8 * s);
+    ctx.fillStyle = '#9EA2A8';
+    ctx.fillRect(x - 8 * s, y - 50 * s, 16 * s, 46 * s);
+    ctx.fillStyle = '#FFBE55';
+    ctx.beginPath();
+    ctx.ellipse(x, y - 62 * s, 6 * s, 13 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  drawThoughtPills(
+    ctx,
+    portrait ? W * 0.5 : anchor.headX + 200 * s,
+    portrait ? H * 0.16 : anchor.headY - 40 * s,
+    [
+      { text: 'ONE MORE EMAIL?', progress: 1 },
+      { text: 'AT 8:17 P.M.?!', progress: 1 },
+    ],
+    s,
+    portrait ? 'center' : 'left'
+  );
+}
+
+/**
+ * Scene C: Rainy Night Street Wide Establishing + Volumetric Streetlamp Cones
+ */
+function renderStreetWide(W, H, t) {
+  const { portrait, s } = layoutMetrics(W, H);
+  paintStreetBackground(ctx, W, H, t);
+
+  const groundY = H * 0.81;
+  const charH = portrait ? 390 * s : 410 * s;
+
+  drawCharacter(ctx, {
+    x: portrait ? W * 0.34 : W * 0.36,
+    y: groundY,
+    h: charH,
+    facing: 1,
+    lightDir: -1,
+    rimColor: PAL.rimWarm,
+    rimPx: 4,
+    pose: 'walk',
+    walkPhase: t * 5.2,
+    outfit: HERO_OUTFIT,
+    face: { expr: 'tired' },
+    badge: { text: '14%', color: '#FF9E6B', icon: 'battery', pct: 0.14, scale: 1, alert: 0.2 },
+  });
+
+  drawCharacter(ctx, {
+    x: portrait ? W * 0.72 : W * 0.64,
+    y: groundY,
+    h: charH,
+    facing: -1,
+    lightDir: 1,
+    rimColor: PAL.rimWarm,
+    rimPx: 4,
+    pose: 'stand',
+    outfit: STRANGER_OUTFIT,
+    hair: 'beanie',
+    hairAccent: '#3A4659',
+    glasses: true,
+    face: { expr: 'happy' },
+    badge: { text: '99%', color: '#8CE8BE', icon: 'battery', pct: 0.99, scale: 1, alert: 0 },
+  });
+
+  // Dark foreground streetlamp pole on right third for depth framing
+  ctx.fillStyle = '#1E2128';
+  ctx.fillRect(W * 0.78, -20, 26 * s, H + 40);
+
+  drawRain(ctx, W, H, t, 56, 0.32);
+  drawTimestamp(ctx, W, H, '8:05 P.M. · WALKING HOME', 1);
+}
+
+/**
+ * Scene D: POV Smartphone Hand Insert (Native Move #4)
+ */
+function renderPhoneInsert(W, H, t) {
+  const { s } = layoutMetrics(W, H);
+  drawBlurredBg(ctx, W, H, 18, (c, w, h) => paintCafeBackground(c, w, h, t));
+  drawPovPhoneHand(ctx, {
+    x: W * 0.5,
+    y: H * 0.56,
+    scale: 1.55 * s,
+    rimColor: PAL.rimWarm,
+    timeStr: '8:17 PM',
+    notifTitle: 'WORK CHAT',
+    notifBody: 'Quick 5-min sync?',
+  });
+}
+
+/**
+ * Scene E: Dark-Navy Concept Cutaway (Native Move #3)
+ */
+function renderCutaway(W, H, t) {
+  drawCutawayScene(ctx, W, H, {
+    kicker: 'A BATTERY CAN TELL YOU HOW MUCH IS LEFT',
+    headline: 'NOT WHAT RECHARGES IT',
+    icon: 'battery-heart',
+    progress: 1,
+    t,
+  });
+}
+
+window.render = function render(t) {
+  const { W, H } = ensureSize();
+  ctx.clearRect(0, 0, W, H);
+
+  if (forcedScene === 'closeup') { renderCafeCloseUp(W, H, t); return; }
+  if (forcedScene === 'street') { renderStreetWide(W, H, t); return; }
+  if (forcedScene === 'phone') { renderPhoneInsert(W, H, t); return; }
+  if (forcedScene === 'cutaway') { renderCutaway(W, H, t); return; }
+
+  // Default styleframe shot (Café Two-Shot with full signature elements)
+  renderCafeTwoShot(W, H, t, {
+    timestamp: '8:15 P.M. · CORNER CAFÉ',
+    thought: "DON'T ASK ABOUT MONDAY.",
+  });
+};
+
+document.fonts.ready.then(() => {
+  window.READY = true;
+  window.render(1.2);
+});
+</script>
+</body>
+</html>
